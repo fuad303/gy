@@ -17,6 +17,19 @@ export const createAuth = (db: DbService) => betterAuth({
   baseURL: process.env.BETTER_AUTH_URL!,
   secret: process.env.BETTER_AUTH_SECRET!,
 
+  // Email & password auth
+  emailAndPassword: {
+    enabled: true,
+  },
+
+  advanced: {
+    database: {
+      // Our Prisma schema uses @db.Uuid for user.id — Better Auth's default
+      // IDs are not UUIDs, so generate RFC-4122 UUIDs instead.
+      generateId: () => crypto.randomUUID(),
+    },
+  },
+
   // Session config
   session: {
     expiresIn: 60 * 60 * 24 * 30,        // 30 days

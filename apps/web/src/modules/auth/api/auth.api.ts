@@ -16,6 +16,17 @@ export async function signInWithEmail(email: string, password: string) {
 }
 
 /**
+ * Sign up with email and password
+ */
+export async function signUpWithEmail(name: string, email: string, password: string) {
+  return authClient.signUp.email({
+    name,
+    email,
+    password,
+  });
+}
+
+/**
  * Sign in with Google OAuth
  */
 export async function signInWithGoogle() {

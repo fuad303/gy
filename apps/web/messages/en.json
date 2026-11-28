@@ -140,7 +140,9 @@
     "clubOwnerRole": "Club Owner",
     "clubOwnerRoleSub": "List & manage your courts",
     "createAccount": "Create Account",
-    "chooseRole": "Choose your role to get started"
+    "chooseRole": "Choose your role to get started",
+    "passwordLabel": "Password",
+    "creatingAccount": "Creating account…"
   },
   "dashboard": {
     "overview": "Overview",

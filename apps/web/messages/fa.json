@@ -140,7 +140,9 @@
     "clubOwnerRole": "صاحب باشگاه",
     "clubOwnerRoleSub": "مدیریت زمین‌های شما",
     "createAccount": "ساختن حساب",
-    "chooseRole": "نقش خود را انتخاب کنید"
+    "chooseRole": "نقش خود را انتخاب کنید",
+    "passwordLabel": "رمز عبور",
+    "creatingAccount": "در حال ساخت حساب…"
   },
   "dashboard": {
     "overview": "خلاصه",

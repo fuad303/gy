@@ -140,7 +140,9 @@
     "clubOwnerRole": "د کلب مالک",
     "clubOwnerRoleSub": "خپل ډګرونه اداره کړئ",
     "createAccount": "حساب جوړ کړئ",
-    "chooseRole": "خپل رول وټاکئ"
+    "chooseRole": "خپل رول وټاکئ",
+    "passwordLabel": "پټنوم",
+    "creatingAccount": "حساب جوړېږي…"
   },
   "dashboard": {
     "overview": "لنډیز",

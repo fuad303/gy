@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Button, Input } from '@/design-system'
 import { colors } from '@/design-system/tokens'
 import { registerSchema, type RegisterInput } from '@/modules/auth/zod'
+import { signUpWithEmail } from '@/modules/auth/api/auth.api'
 
 type Role = 'player' | 'club_owner'
 
@@ -14,6 +15,8 @@ export default function RegisterPage() {
   const tAuth = useTranslations('auth')
   const tNav = useTranslations('nav')
   const [role, setRole] = useState<Role>('player')
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
 
   const form = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -22,8 +25,20 @@ export default function RegisterPage() {
     },
   })
 
-  const handleSubmit = form.handleSubmit((data) => {
-    console.log('Register submitted:', data)
+  const handleSubmit = form.handleSubmit(async (data) => {
+    setIsLoading(true)
+    setError(null)
+    try {
+      const result = await signUpWithEmail(data.name, data.email, data.password)
+      if (result.error) {
+        throw new Error(result.error.message || 'Registration failed')
+      }
+      window.location.href = '/auth/login'
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed. Please try again.')
+    } finally {
+      setIsLoading(false)
+    }
   })
 
   const roles: { id: Role; label: string; sub: string }[] = [
@@ -53,6 +68,12 @@ export default function RegisterPage() {
         <p className="text-[15px] mt-1.5" style={{ color: colors.textMuted }}>
           {tAuth('chooseRole')}
         </p>
+
+        {error && (
+          <div className="mt-4 p-3 rounded-[4px] text-sm" style={{ backgroundColor: '#FEF2F2', color: colors.danger, border: '1px solid #FECACA' }}>
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           {/* Role selector */}
@@ -90,36 +111,31 @@ export default function RegisterPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1.5">{tAuth('phoneLabel')}</label>
-              <div className="flex border rounded-[4px] overflow-hidden focus-within:border-[#0D1B2A]" style={{ borderColor: colors.border }}>
-                <span className="px-4 py-3 text-sm border-e" style={{ backgroundColor: colors.surface, borderColor: colors.border, color: colors.textMuted }}>+93</span>
-                <input
-                  type="tel"
-                  {...form.register('phone')}
-                  placeholder="7XX XXX XXXX"
-                  className="flex-1 px-4 py-3 text-[15px] outline-none font-[inherit]"
-                />
-              </div>
-              {form.formState.errors.phone && (
-                <p className="text-xs mt-1" style={{ color: colors.danger }}>
-                  {form.formState.errors.phone.message}
-                </p>
-              )}
+              <label className="block text-sm font-medium mb-1.5">
+                {tAuth('emailLabel')}
+              </label>
+              <Input
+                type="email"
+                {...form.register('email')}
+                placeholder="you@example.com"
+                error={form.formState.errors.email?.message}
+              />
             </div>
-            {role === 'club_owner' && (
-              <div>
-                <label className="block text-sm font-medium mb-1.5">
-                  {tAuth('clubName')}
-                </label>
-                <Input
-                  placeholder="Kabul Sports Complex"
-                />
-              </div>
-            )}
+            <div>
+              <label className="block text-sm font-medium mb-1.5">
+                {tAuth('passwordLabel')}
+              </label>
+              <Input
+                type="password"
+                {...form.register('password')}
+                placeholder="••••••••"
+                error={form.formState.errors.password?.message}
+              />
+            </div>
           </div>
 
-          <Button type="submit" className="mt-6 w-full">
-            {tAuth('continueButton')}
+          <Button type="submit" className="mt-6 w-full" disabled={isLoading}>
+            {isLoading ? tAuth('creatingAccount') : tAuth('continueButton')}
           </Button>
 
           <p className="mt-5 text-center text-sm" style={{ color: colors.textMuted }}>
@@ -133,5 +149,3 @@ export default function RegisterPage() {
     </div>
   )
 }
-
-// Made with Bob
