@@ -19,11 +19,15 @@ import type { IStorageService } from './storage.interface.js';
  */
 @Injectable()
 export class S3StorageService implements IStorageService {
-  private readonly s3Client: S3Client;
-  private readonly bucketName: string;
-  private readonly region: string;
+  private s3Client?: S3Client;
+  private bucketName?: string;
+  private region?: string;
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(private readonly configService: ConfigService) {}
+
+  private ensureClient(): void {
+    if (this.s3Client) return;
+
     this.bucketName = this.configService.getOrThrow<string>('AWS_BUCKET_NAME');
     this.region = this.configService.getOrThrow<string>('AWS_REGION');
 
@@ -38,6 +42,7 @@ export class S3StorageService implements IStorageService {
 
   async upload(file: Express.Multer.File, folder: string): Promise<string> {
     try {
+      this.ensureClient();
       // Generate unique filename
       const ext = path.extname(file.originalname);
       const filename = `${randomUUID()}${ext}`;
@@ -65,6 +70,7 @@ export class S3StorageService implements IStorageService {
 
   async delete(fileUrl: string): Promise<void> {
     try {
+      this.ensureClient();
       // Extract key from URL
       // URL format: https://{bucket}.s3.{region}.amazonaws.com/{folder}/{filename}
       const urlObj = new URL(fileUrl);

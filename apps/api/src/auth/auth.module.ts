@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { AuthGuard } from './guards/auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
 import { AuthController } from './auth.controller.js';
@@ -11,6 +11,7 @@ import { SESSIONS_REPO } from './repo/sessions.repo.js';
 import { createAuth } from './auth.config.js';
 import { AUTH_INSTANCE } from './auth.tokens.js';
 
+@Global()
 @Module({
   imports: [DbModule],
   controllers: [AuthController, AuthHandlerController],

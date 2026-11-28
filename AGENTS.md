@@ -95,7 +95,6 @@ futsal-platform/
 ├── packages/
 │   ├── types/      # Shared TypeScript types/interfaces
 │   └── utils/      # Shared utility functions
-├── docker-compose.yml
 └── .env
 ```
 

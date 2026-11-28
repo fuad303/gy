@@ -4,11 +4,12 @@
   "scripts": {
     "dev:web": "pnpm --filter web dev",
     "dev:admin": "pnpm --filter admin dev",
-    "dev:api": "pnpm --filter api dev",
+    "dev:api": "pnpm --filter maidan-api dev",
     "build:web": "pnpm --filter web build",
     "build:admin": "pnpm --filter admin build",
-    "build:api": "pnpm --filter api build",
-    "lint": "pnpm -r lint"
+    "build:api": "pnpm --filter maidan-api build",
+    "lint": "pnpm -r lint",
+    "setup": "node scripts/setup.mjs"
   },
   "devDependencies": {
     "typescript": "^5.4.5"
