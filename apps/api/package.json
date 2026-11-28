@@ -18,6 +18,7 @@
     "migrate:deploy": "prisma migrate deploy --config ./prisma.config.ts",
     "studio": "prisma studio --config ./prisma.config.ts",
     "db:seed": "tsx src/seed/seed.ts",
+    "promote": "tsx src/seed/promote-role.ts",
     "db:reset": "prisma migrate reset --config ./prisma.config.ts && prisma migrate dev --config ./prisma.config.ts && prisma generate --config ./prisma.config.ts",
     "test": "jest --config jest.config.cjs",
     "test:unit": "jest --config jest.config.cjs --selectProjects unit",
