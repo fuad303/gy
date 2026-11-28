@@ -1,0 +1,84 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// CLUB
+//
+// Design decisions:
+//  - images stored as String[] (PostgreSQL text[]). Max 5 enforced at app layer.
+//  - priceAfn is the club's default price, shown on the listing. Each Slot
+//    can override this (club owner may price peak hours differently).
+//  - googleMapsLink is a plain URL — we don't parse coordinates for v1.
+//  - rejectionReason allows admin to give feedback on REJECTED clubs.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Club {
+  id              String     @id @default(uuid()) @db.Uuid
+  ownerId         String     @map("owner_id") @db.Uuid
+  name            String
+  description     String
+  location        String                        // human-readable address
+  cityId          String     @map("city_id") @db.Uuid
+  googleMapsLink  String?    @map("google_maps_link")
+  status          ClubStatus @default(PENDING)
+  images          String[]   @default([])       // max 5 URLs, enforced in service
+  rejectionReason String?    @map("rejection_reason")
+
+  // ── Platform cut configuration (admin-set, per club) ──────────────────────
+  cutType             ClubCutType          @default(PERCENTAGE) @map("cut_type")
+  cutValue            Decimal              @default(0) @map("cut_value") @db.Decimal(10, 2)
+  cutActive           Boolean              @default(false) @map("cut_active")
+  bookingApprovalMode BookingApprovalMode  @default(AUTO) @map("booking_approval_mode")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  // ── Relations ──────────────────────────────────────────────────────────────
+  owner      User          @relation("ClubOwner", fields: [ownerId], references: [id])
+  city       City          @relation(fields: [cityId], references: [id])
+  slots      Slot[]
+  arEntries  ClubArEntry[]
+  arPayments ClubArPayment[]
+
+  @@map("clubs")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CLUB REGISTRATION REQUEST
+//
+// Design decisions:
+//  - Club record is NOT created until admin approves this request.
+//  - clubNumber tracks how many clubs this owner has (1 = first/free,
+//    2+ = requires fee if club_registration_fee_active = true).
+//  - All club details are denormalized here (name, location, etc.) because
+//    the actual Club does not exist yet.
+//  - On approval the service reads this record and creates the Club.
+//  - images: max 5 URLs, enforced at service layer.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ClubRegistrationRequest {
+  id           String                  @id @default(uuid()) @db.Uuid
+  ownerId      String                  @map("owner_id") @db.Uuid
+  clubNumber   Int                     @map("club_number")
+  status       ClubRegistrationStatus  @default(PENDING)
+  feePaid      Boolean                 @default(false) @map("fee_paid")
+  feeAmountAfn Decimal                 @default(0) @map("fee_amount_afn") @db.Decimal(10, 2)
+
+  // Denormalized club details
+  name           String
+  description    String
+  location       String
+  cityId         String   @map("city_id") @db.Uuid
+  googleMapsLink String?  @map("google_maps_link")
+  images         String[] @default([])
+
+  rejectionReason String?   @map("rejection_reason")
+  reviewedById    String?   @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime? @map("reviewed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  owner      User  @relation("ClubRegOwner",     fields: [ownerId],      references: [id])
+  reviewedBy User? @relation("ClubRegReviewer",  fields: [reviewedById], references: [id])
+  city       City  @relation(fields: [cityId], references: [id])
+
+  @@map("club_registration_requests")
+}

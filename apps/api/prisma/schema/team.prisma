@@ -1,0 +1,61 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// TEAM & TEAM MEMBERSHIP
+//
+// Design decisions:
+//  - A user can belong to multiple teams simultaneously (multi-team membership).
+//  - The creator is automatically added as an ACCEPTED member in the service
+//    layer (not enforced by DB constraints — service is authoritative).
+//  - Team admin rights: any ACCEPTED member is considered a team admin for v1.
+//    If granular roles are needed later, add a TeamMemberRole enum here.
+//  - images: String[] max 3 URLs, enforced at app layer.
+//  - creationFeePaid: snapshot of whether the creation fee was charged.
+//    Even if the admin later changes the fee toggle, the historical record
+//    shows whether this specific team paid or not.
+//  - availability is separate from status: a BLOCKED team has status=BLOCKED
+//    and must not appear anywhere; availability is only toggled by the team.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Team {
+  id               String           @id @default(uuid()) @db.Uuid
+  name             String
+  createdById      String           @map("created_by_id") @db.Uuid
+  status           TeamStatus       @default(ACTIVE)
+  availability     TeamAvailability @default(UNAVAILABLE)
+  images           String[]         @default([])  // max 3 URLs
+  creationFeePaid  Boolean          @default(false) @map("creation_fee_paid")
+  cityId           String           @map("city_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  // ── Relations ──────────────────────────────────────────────────────────────
+  createdBy              User          @relation("TeamCreator", fields: [createdById], references: [id])
+  city                   City          @relation(fields: [cityId], references: [id])
+  members                TeamMember[]
+  outgoingMatchRequests  MatchRequest[] @relation("RequestingTeam")
+  incomingMatchRequests  MatchRequest[] @relation("TargetTeam")
+
+  @@map("teams")
+}
+
+/// Junction table for team membership.
+/// status = PENDING  → invite sent, not yet accepted
+/// status = ACCEPTED → active member
+/// status = REJECTED → invite declined (row kept for audit; not shown in UI)
+model TeamMember {
+  id       String       @id @default(uuid()) @db.Uuid
+  teamId   String       @map("team_id") @db.Uuid
+  userId   String       @map("user_id") @db.Uuid
+  status   MemberStatus @default(PENDING)
+  joinedAt DateTime?    @map("joined_at")  // set when status → ACCEPTED
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
+}

@@ -1,0 +1,48 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// USER
+//
+// Design decisions:
+//  - No password_hash on User. Auth is delegated to Better Auth.
+//  - Better Auth manages sessions and OAuth accounts via Session and Account tables.
+//  - User.email is the stable identifier across all auth providers.
+//  - Admin accounts are seeded directly (no self-registration for ADMIN role).
+// ─────────────────────────────────────────────────────────────────────────────
+
+model User {
+  id            String     @id @default(uuid()) @db.Uuid
+  name          String
+  email         String     @unique
+  emailVerified Boolean    @default(false) @map("email_verified")
+  image         String?    // profile picture URL from Google
+
+  // ── Platform-specific fields ────────────────────────────────────────────
+  role              Role       @default(PLAYER)
+  status            UserStatus @default(ACTIVE)
+  preferredLanguage Language   @default(EN) @map("preferred_language")
+  fcmToken          String?    @map("fcm_token")
+  cityId            String?    @map("city_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  // ── Better Auth relations (required) ───────────────────────────────────
+  sessions Session[]
+  accounts Account[]
+
+  // ── Platform relations ──────────────────────────────────────────────────
+  city                  City?            @relation(fields: [cityId], references: [id])
+  ownedClubs            Club[]           @relation("ClubOwner")
+  bookings              Booking[]        @relation("PlayerBookings")
+  inPersonConfirmations Booking[]        @relation("InPersonConfirmedBy")
+  teamMemberships       TeamMember[]
+  createdTeams          Team[]           @relation("TeamCreator")
+  sentMessages          ChatMessage[]
+  notifications         Notification[]
+  configUpdates         PlatformConfig[] @relation("ConfigUpdatedBy")
+  subscriptions         Subscription[]
+  arPaymentsRecorded    ClubArPayment[]  @relation("ArPaymentRecorder")
+  clubRegistrationRequestsAsOwner    ClubRegistrationRequest[] @relation("ClubRegOwner")
+  clubRegistrationRequestsAsReviewer ClubRegistrationRequest[] @relation("ClubRegReviewer")
+
+  @@map("users")
+}

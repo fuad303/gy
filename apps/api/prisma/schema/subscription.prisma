@@ -1,0 +1,38 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// SUBSCRIPTION
+//
+// Design decisions:
+//  - One subscription record per payment cycle. When renewed, a new record is
+//    created (old one set to EXPIRED). Historical records are kept for audit.
+//  - transactionId is unique to prevent duplicate subscriptions from a single
+//    gateway transaction.
+//  - Only PRO tier exists in v1 — PLUS removed per revenue model.
+//  - No auto-renewal in v1 — users manually re-subscribe each month.
+//  - amountPaidAfn is a snapshot — even if admin changes the price later,
+//    historical subscriptions show what was actually paid.
+//  - expiresAt is indexed for the cron job that marks expired subscriptions.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Subscription {
+  id            String             @id @default(uuid()) @db.Uuid
+  userId        String             @map("user_id") @db.Uuid
+  tier          SubscriptionTier   @default(PRO)  // Only PRO tier in v1
+  status        SubscriptionStatus @default(ACTIVE)
+  startedAt     DateTime           @map("started_at")
+  expiresAt     DateTime           @map("expires_at")
+
+  amountPaidAfn Decimal  @map("amount_paid_afn") @db.Decimal(10, 2)
+  gatewayName   String?  @map("gateway_name")
+  transactionId String?  @map("transaction_id") @unique
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, status])
+  @@index([expiresAt])
+  @@map("subscriptions")
+}
+
+// Made with Bob

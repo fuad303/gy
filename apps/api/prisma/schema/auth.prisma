@@ -1,0 +1,56 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// BETTER AUTH — Session & Account tables
+//
+// Better Auth owns these models. Do not add business logic relations here.
+// The User model in user.prisma declares the back-relations (sessions, accounts).
+//
+// Account stores the OAuth provider credentials (Google access token,
+// refresh token, etc.) for each linked provider per user.
+// One user can have multiple Account rows (one per provider).
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @map("expires_at")
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")   // provider's user ID (e.g. Google sub)
+  providerId            String    @map("provider_id")  // "google", "credential", etc.
+  userId                String    @map("user_id") @db.Uuid
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?   // hashed — only for email/password accounts
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt      @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt      @map("updated_at")
+
+  @@map("verifications")
+}

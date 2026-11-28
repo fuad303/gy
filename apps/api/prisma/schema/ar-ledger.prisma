@@ -1,0 +1,54 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// ACCOUNTS RECEIVABLE LEDGER
+//
+// Design decisions:
+//  - One ClubArEntry per in-person booking. Tracks what platform is owed per booking.
+//  - Separate ClubArPayment table allows partial payments against club's total balance.
+//  - paidAfn is a running total updated on each payment recorded.
+//  - settledAt is set when remainingAfn hits zero.
+//  - Both club cut and user fee collected by club on platform's behalf are tracked.
+//  - totalOwedAfn = clubCutAfn + userFeeAfn (enforced at service layer)
+//  - remainingAfn = totalOwedAfn - paidAfn (enforced at service layer)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ClubArEntry {
+  id             String    @id @default(uuid()) @db.Uuid
+  clubId         String    @map("club_id") @db.Uuid
+  bookingId      String    @unique @map("booking_id") @db.Uuid
+
+  clubCutAfn     Decimal   @map("club_cut_afn")    @db.Decimal(10, 2)
+  userFeeAfn     Decimal   @map("user_fee_afn")    @db.Decimal(10, 2)
+  totalOwedAfn   Decimal   @map("total_owed_afn")  @db.Decimal(10, 2)
+  paidAfn        Decimal   @default(0) @map("paid_afn") @db.Decimal(10, 2)
+  remainingAfn   Decimal   @map("remaining_afn")   @db.Decimal(10, 2)
+
+  settledAt      DateTime? @map("settled_at")
+
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt      @map("updated_at")
+
+  club           Club      @relation(fields: [clubId], references: [id])
+  booking        Booking   @relation(fields: [bookingId], references: [id])
+
+  @@index([clubId])
+  @@index([settledAt])
+  @@map("club_ar_entries")
+}
+
+model ClubArPayment {
+  id            String   @id @default(uuid()) @db.Uuid
+  clubId        String   @map("club_id") @db.Uuid
+  amountAfn     Decimal  @map("amount_afn") @db.Decimal(10, 2)
+  recordedById  String   @map("recorded_by_id") @db.Uuid
+  note          String?
+
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  club          Club     @relation(fields: [clubId],       references: [id])
+  recordedBy    User     @relation("ArPaymentRecorder", fields: [recordedById], references: [id])
+
+  @@index([clubId])
+  @@map("club_ar_payments")
+}
+
+// Made with Bob

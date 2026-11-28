@@ -1,0 +1,29 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// CITY
+//
+// Design decisions:
+//  - nameFa / namePs store Dari and Pashto names respectively.
+//  - isActive defaults to false — admin must explicitly activate each city.
+//  - sortOrder controls dropdown display order in the frontend.
+//  - clubs, users, teams relations are declared here and as back-relations
+//    on their respective models.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model City {
+  id        String  @id @default(uuid()) @db.Uuid
+  nameFa    String  @map("name_fa")
+  namePs    String  @map("name_ps")
+  isActive  Boolean @default(false) @map("is_active")
+  sortOrder Int     @default(0)     @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  clubs                    Club[]
+  users                    User[]
+  teams                    Team[]
+  clubRegistrationRequests ClubRegistrationRequest[]
+
+  @@unique([nameFa, namePs])
+  @@map("cities")
+}

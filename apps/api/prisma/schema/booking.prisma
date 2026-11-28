@@ -1,0 +1,72 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// BOOKING
+//
+// Design decisions:
+//  - Slot ↔ Booking is 1-to-1 (one slot can only be booked once at a time).
+//    When cancelled, slot returns to AVAILABLE and a new booking can be created.
+//  - All monetary fields use Decimal — never Float.
+//  - platformCutAfn + clubAmountAfn = totalAfn (enforced at service layer).
+//  - platformCutPercent is snapshotted at booking time so historical records
+//    remain accurate even if admin later changes the global cut %.
+//  - inPersonConfirmedBy / inPersonConfirmedAt are only populated for
+//    IN_PERSON bookings after the club owner confirms cash received.
+//  - cancelledAt records when cancellation happened (audit trail).
+//  - For REFUNDED: only clubAmountAfn is refunded. platformCutAfn is retained.
+//  - approvalStatus tracks manual approval flow. NOT_REQUIRED for AUTO mode clubs.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Booking {
+  id            String        @id @default(uuid()) @db.Uuid
+  slotId        String        @unique @map("slot_id") @db.Uuid  // 1-to-1 with Slot
+  playerId      String        @map("player_id") @db.Uuid
+  paymentMethod    PaymentMethod          @map("payment_method")
+  paymentStatus    PaymentStatus          @default(PENDING) @map("payment_status")
+  approvalStatus   BookingApprovalStatus  @default(NOT_REQUIRED) @map("approval_status")
+
+  // ── Money (all AFN, all Decimal) ───────────────────────────────────────────
+  totalAfn             Decimal  @map("total_afn")              @db.Decimal(10, 2)
+  platformCutAfn       Decimal  @map("platform_cut_afn")       @db.Decimal(10, 2)
+  clubAmountAfn        Decimal  @map("club_amount_afn")        @db.Decimal(10, 2)
+
+  // ── Club cut snapshot (values at time of booking — never change retroactively) ──
+  clubCutType          ClubCutType @default(PERCENTAGE) @map("club_cut_type")
+  clubCutValue         Decimal     @default(0)          @map("club_cut_value")    @db.Decimal(10, 2)
+  clubCutAfn           Decimal     @default(0)          @map("club_cut_afn")      @db.Decimal(10, 2)
+
+  // ── User fee snapshot ──────────────────────────────────────────────────────
+  userFeeType          UserFeeType @default(FLAT)       @map("user_fee_type")
+  userFeeValue         Decimal     @default(0)          @map("user_fee_value")    @db.Decimal(10, 2)
+  userFeeAfn           Decimal     @default(0)          @map("user_fee_afn")      @db.Decimal(10, 2)
+
+  // ── Deposit mode snapshot ──────────────────────────────────────────────────
+  isDepositPayment     Boolean     @default(false)      @map("is_deposit_payment")
+  depositPercent       Decimal     @default(0)          @map("deposit_percent")   @db.Decimal(5, 2)
+  amountPaidOnline     Decimal     @default(0)          @map("amount_paid_online") @db.Decimal(10, 2)
+
+  // ── Online payment gateway ─────────────────────────────────────────────────
+  gatewayName          String?  @map("gateway_name")     // "hesabpay" | "epay"
+  gatewayTransactionId String?  @map("gateway_transaction_id") @unique
+
+  // ── In-person confirmation ─────────────────────────────────────────────────
+  inPersonConfirmedById String?   @map("in_person_confirmed_by_id") @db.Uuid
+  inPersonConfirmedAt   DateTime? @map("in_person_confirmed_at")
+
+  // ── Cancellation ──────────────────────────────────────────────────────────
+  cancelledAt DateTime? @map("cancelled_at")
+
+  // ── AR linkage (null for online bookings) ──────────────────────────────────
+  arEntryId    String?      @unique @map("ar_entry_id") @db.Uuid
+  arEntry      ClubArEntry?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  // ── Relations ──────────────────────────────────────────────────────────────
+  slot                  Slot  @relation(fields: [slotId], references: [id])
+  player                User  @relation("PlayerBookings", fields: [playerId], references: [id])
+  inPersonConfirmedBy   User? @relation("InPersonConfirmedBy", fields: [inPersonConfirmedById], references: [id])
+
+  @@index([playerId])
+  @@index([paymentStatus])
+  @@map("bookings")
+}

@@ -1,0 +1,40 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// SLOT
+//
+// Design decisions:
+//  - Slots are always exactly 1 hour.
+//  - The client submits date (YYYY-MM-DD) + startHour (0–23) in platform-local
+//    time (Asia/Kabul). The service converts these to UTC and stores startUtc
+//    and endUtc (startUtc + 1 hour) as full DateTime values.
+//  - Storing full UTC timestamps eliminates all timezone arithmetic at query
+//    time. Expiry is simply: WHERE status = 'BOOKED' AND startUtc < NOW()
+//  - (clubId, startUtc) is UNIQUE — one slot per start moment per club.
+//  - priceAfn uses Decimal (maps to PostgreSQL numeric) — never Float for money.
+//  - Club owner activates a slot by creating this row with AVAILABLE status.
+//  - LOCKED status is set by the app when a player starts the payment flow
+//    (backed by a Redis key with 5-min TTL as the real lock mechanism).
+//    The DB status is kept in sync but Redis is the authoritative lock.
+//  - Auto-release BullMQ job queries: WHERE status = 'BOOKED' AND startUtc < NOW()
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Slot {
+  id             String     @id @default(uuid()) @db.Uuid
+  clubId         String     @map("club_id") @db.Uuid
+  startUtc       DateTime   @map("start_utc")    // slot start in UTC
+  endUtc         DateTime   @map("end_utc")      // slot end in UTC (startUtc + 1 hour)
+  priceAfn       Decimal    @map("price_afn")    @db.Decimal(10, 2)
+  depositPercent Decimal    @default(0) @map("deposit_percent") @db.Decimal(5, 2) // 0 = full payment required
+  status         SlotStatus @default(AVAILABLE)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  // ── Relations ──────────────────────────────────────────────────────────────
+  club    Club     @relation(fields: [clubId], references: [id])
+  booking Booking? // at most one booking per slot
+
+  @@unique([clubId, startUtc])
+  @@index([clubId, startUtc])    // fast calendar queries
+  @@index([status, startUtc])    // auto-release job query
+  @@map("slots")
+}

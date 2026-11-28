@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary:       #0D1B2A;
+  --color-primary-light: #1A3A5C;
+  --color-accent:        #E8FF47;
+  --color-accent-dim:    #cdd400;
+  --color-surface:       #F4F4F0;
+  --color-text-primary:  #0D1B2A;
+  --color-text-muted:    #6B7280;
+  --color-border:        #E5E7EB;
+  --color-success:       #22C55E;
+  --color-warning:       #F59E0B;
+  --color-danger:        #EF4444;
+
+  --font-display: 'Clash Display', 'DM Sans', sans-serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+  --font-arabic:  'Noto Naskh Arabic', serif;
+  --font-mono-dm: 'DM Mono', monospace;
+
+  --radius-card: 4px;
+}
+
+@layer base {
+  :root {
+    --color-primary: #0D1B2A;
+    --color-primary-light: #1A3A5C;
+    --color-accent: #E8FF47;
+    --color-accent-dim: #cdd400;
+    --color-surface: #F4F4F0;
+    --color-text-primary: #0D1B2A;
+    --color-text-muted: #6B7280;
+    --color-border: #E5E7EB;
+    --color-success: #22C55E;
+    --color-warning: #F59E0B;
+    --color-danger: #EF4444;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+  }
+
+  [dir="rtl"] {
+    font-family: 'Noto Naskh Arabic', serif;
+  }
+
+  [dir="rtl"] .font-display {
+    font-family: 'Noto Naskh Arabic', serif !important;
+    font-weight: 700;
+  }
+
+  ::selection {
+    background: #E8FF47;
+    color: #0D1B2A;
+  }
+
+  .scrollx::-webkit-scrollbar { height: 6px; }
+  .scrollx::-webkit-scrollbar-thumb { background: #cfcfc8; border-radius: 4px; }
+}
+
+/* ── Keyframes (from Maidan.dc.html) ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes drawLine {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: scale(0.95) translateY(20px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
+  70%  { box-shadow: 0 0 0 9px rgba(34,197,94,0); }
+  100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+}
+@keyframes glow {
+  0%,100% { opacity: 0.55; }
+  50%     { opacity: 0.85; }
+}
+@keyframes scrollDot {
+  0%   { transform: translateY(0); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: translateY(20px); opacity: 0; }
+}
+@keyframes slideIn {
+  from { transform: translateX(var(--from, 30px)); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+@keyframes vsPop {
+  0%   { transform: scale(0.4); opacity: 0; }
+  50%  { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes vsFromL {
+  from { transform: translateX(-120px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+@keyframes vsFromR {
+  from { transform: translateX(120px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes toastIn {
+  from { transform: translateY(30px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50%     { transform: translateY(-10px); }
+}
+
+/* ── Animation utilities ── */
+@layer utilities {
+  .animate-fade-up    { animation: fadeUp 0.7s ease forwards; }
+  .animate-draw-line  { animation: drawLine 0.6s ease 0.85s both; }
+  .animate-card-in    { animation: cardIn 0.7s ease 0.8s forwards; }
+  .animate-pulse-dot  { animation: pulse 2s infinite; }
+  .animate-glow       { animation: glow 5s ease-in-out infinite; }
+  .animate-scroll-dot { animation: scrollDot 1.6s ease-in-out infinite; }
+  .animate-toast-in   { animation: toastIn 0.3s ease forwards; }
+  .animate-float      { animation: float 3s ease-in-out infinite; }
+  .animate-vs-pop     { animation: vsPop 0.5s ease forwards; }
+  .animate-vs-from-l  { animation: vsFromL 0.4s ease forwards; }
+  .animate-vs-from-r  { animation: vsFromR 0.4s ease forwards; }
+
+  .delay-50  { animation-delay: 50ms; }
+  .delay-150 { animation-delay: 150ms; }
+  .delay-230 { animation-delay: 230ms; }
+  .delay-310 { animation-delay: 310ms; }
+  .delay-420 { animation-delay: 420ms; }
+  .delay-520 { animation-delay: 520ms; }
+  .delay-620 { animation-delay: 620ms; }
+  .delay-800 { animation-delay: 800ms; }
+
+  .font-display  { font-family: 'Clash Display', 'DM Sans', sans-serif; }
+  .font-mono-dm  { font-family: 'DM Mono', monospace; }
+
+  /* Lime underline section heading accent */
+  .lime-underline { position: relative; padding-bottom: 10px; }
+  .lime-underline::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: 0;
+    height: 5px;
+    width: 55%;
+    background: #E8FF47;
+  }
+
+  /* Stat block left border */
+  .stat-lime {
+    border-inline-start: 3px solid #E8FF47;
+    padding-inline-start: 20px;
+  }
+
+  /* Club card hover lift */
+  .club-card { transition: box-shadow 0.2s ease, transform 0.2s ease; }
+  .club-card:hover {
+    box-shadow: 0 12px 30px rgba(13,27,42,0.14);
+    transform: translateY(-4px);
+  }
+
+  /* Sidebar nav active state */
+  .nav-active {
+    border-inline-start: 4px solid #E8FF47;
+    background: rgba(232,255,71,0.08);
+    color: #fff;
+  }
+
+  /* Glass card (hero floating card) */
+  .glass {
+    background: rgba(255,255,255,0.10);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+}

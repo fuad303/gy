@@ -1,0 +1,51 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// MATCH REQUEST & TEAM CHAT
+//
+// Design decisions:
+//  - One MatchRequest represents one challenge from Team A → Team B.
+//  - On ACCEPTED, the service creates the Socket.io room (roomId = matchRequestId).
+//    No separate ChatRoom model is needed — the MatchRequest IS the room record.
+//  - feeAmountAfn snapshots the matchmaking fee at the time of the request,
+//    same reason as booking's platformCutPercent snapshot.
+//  - ChatMessage has no soft-delete for v1 — messages are permanent history.
+//  - Messages are ordered by sentAt. No cursor-based pagination yet; load
+//    last 100 messages on room join (service layer limit).
+// ─────────────────────────────────────────────────────────────────────────────
+
+model MatchRequest {
+  id                String      @id @default(uuid()) @db.Uuid
+  requestingTeamId  String      @map("requesting_team_id") @db.Uuid
+  targetTeamId      String      @map("target_team_id") @db.Uuid
+  status            MatchStatus @default(PENDING)
+  feePaid           Boolean     @default(false) @map("fee_paid")
+  feeAmountAfn      Decimal     @default(0) @map("fee_amount_afn") @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt      @map("updated_at")
+
+  requestingTeam Team          @relation("RequestingTeam", fields: [requestingTeamId], references: [id])
+  targetTeam     Team          @relation("TargetTeam",     fields: [targetTeamId],     references: [id])
+  messages       ChatMessage[]
+
+  @@index([requestingTeamId])
+  @@index([targetTeamId])
+  @@map("match_requests")
+}
+
+/// A single chat message in a matched-team conversation.
+/// Access control: only members of requestingTeam OR targetTeam may read/send.
+/// Enforced at service + gateway layer, not at DB layer.
+model ChatMessage {
+  id             String @id @default(uuid()) @db.Uuid
+  matchRequestId String @map("match_request_id") @db.Uuid
+  senderId       String @map("sender_id") @db.Uuid
+  body           String @db.Text
+
+  sentAt DateTime @default(now()) @map("sent_at")
+
+  matchRequest MatchRequest @relation(fields: [matchRequestId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id])
+
+  @@index([matchRequestId, sentAt])  // efficient history loading
+  @@map("chat_messages")
+}

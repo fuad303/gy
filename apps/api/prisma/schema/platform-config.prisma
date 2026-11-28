@@ -1,0 +1,34 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// PLATFORM CONFIG
+//
+// Design decisions:
+//  - key/value pattern keeps the table open for new toggles without migrations.
+//  - value is always stored as String; the service layer casts to the correct
+//    type (Decimal for percentages/fees, Boolean for toggles).
+//  - isActive is the on/off toggle. For fee keys (booking_cut_percent,
+//    team_creation_fee_afn, matchmaking_fee_afn) isActive = false means the
+//    fee is not charged even if value > 0.
+//  - updatedById is nullable for the seeded defaults (no human actor).
+//  - Redis cache key format: "config:{key}" — invalidated on every update.
+//
+// Seeded defaults (see seed.ts):
+//   booking_cut_percent        | "5"   | false
+//   team_creation_fee_afn      | "200" | false
+//   matchmaking_fee_afn        | "100" | false
+//   user_profile_image_upload  | ""    | false
+// ─────────────────────────────────────────────────────────────────────────────
+
+model PlatformConfig {
+  id          String  @id @default(uuid()) @db.Uuid
+  key         String  @unique
+  value       String  @default("")
+  isActive    Boolean @default(false) @map("is_active")
+  description String? // human-readable label shown in admin config UI
+
+  updatedById String?   @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  updatedBy User? @relation("ConfigUpdatedBy", fields: [updatedById], references: [id])
+
+  @@map("platform_config")
+}

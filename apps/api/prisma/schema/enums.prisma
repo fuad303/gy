@@ -1,0 +1,173 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// ENUMS
+// Centralised here so every model file can reference them without duplication.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Users ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  PLAYER
+  CLUB_OWNER
+  ADMIN
+}
+
+/// PENDING_VERIFICATION  → just registered, awaiting first sign-in confirmation
+/// PENDING_APPROVAL      → club-owner role requested, waiting admin to approve
+/// ACTIVE                → normal, can use the platform
+/// BLOCKED               → banned by admin
+enum UserStatus {
+  PENDING_VERIFICATION
+  PENDING_APPROVAL
+  ACTIVE
+  BLOCKED
+}
+
+enum Language {
+  EN
+  FA
+  PS
+}
+
+// ── Clubs ─────────────────────────────────────────────────────────────────────
+
+enum ClubStatus {
+  PENDING    // submitted, awaiting admin review
+  APPROVED   // live, visible to players
+  REJECTED   // admin rejected; owner can re-apply
+  BLOCKED    // admin blocked after approval
+}
+
+enum ClubRegistrationStatus {
+  PENDING    // waiting for admin review
+  APPROVED   // admin approved; actual Club record created
+  REJECTED   // admin rejected; owner may resubmit
+}
+
+/// Club cut type — how platform takes its cut from bookings
+enum ClubCutType {
+  PERCENTAGE  // X% of booking amount
+  FLAT        // Fixed X AFN per booking
+}
+
+/// Booking approval mode — how club handles incoming booking requests
+enum BookingApprovalMode {
+  AUTO    // Instant confirmation, slot locked immediately
+  MANUAL  // Club owner must approve each booking
+}
+
+/// User fee type — how platform charges users for bookings
+enum UserFeeType {
+  PERCENTAGE  // X% of booking amount
+  FLAT        // Fixed X AFN per booking
+}
+
+// ── Slots ─────────────────────────────────────────────────────────────────────
+
+/// AVAILABLE  → visible & bookable
+/// LOCKED     → Redis hold during payment flow (5-min TTL)
+/// BOOKED     → paid / confirmed
+/// INACTIVE   → owner deactivated; not shown to players
+enum SlotStatus {
+  AVAILABLE
+  LOCKED
+  BOOKED
+  INACTIVE
+}
+
+// ── Bookings ──────────────────────────────────────────────────────────────────
+
+enum PaymentMethod {
+  ONLINE     // HesabPay / ePay
+  IN_PERSON  // cash at venue
+}
+
+enum PaymentStatus {
+  PENDING    // created, payment not yet confirmed
+  PAID       // payment confirmed
+  CANCELLED  // cancelled by player
+  REFUNDED   // online payment refunded (club portion only)
+}
+
+/// Tracks whether a booking has been approved by the club owner.
+/// Only relevant when club.bookingApprovalMode = MANUAL.
+/// AUTO mode bookings never enter PENDING_APPROVAL — they go straight to payment.
+enum BookingApprovalStatus {
+  PENDING_APPROVAL  // waiting for club owner to approve or reject
+  APPROVED          // club owner approved — user notified to pay
+  REJECTED          // club owner rejected — slot returned to AVAILABLE
+  NOT_REQUIRED      // club was in AUTO mode — approval not needed
+}
+
+// ── Teams ─────────────────────────────────────────────────────────────────────
+
+enum TeamStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum TeamAvailability {
+  AVAILABLE    // visible in matchmaking
+  UNAVAILABLE  // hidden from matchmaking
+}
+
+enum MemberStatus {
+  PENDING   // invite sent, not yet accepted
+  ACCEPTED
+  REJECTED
+}
+
+// ── Matchmaking ───────────────────────────────────────────────────────────────
+
+enum MatchStatus {
+  PENDING   // request sent, awaiting response
+  ACCEPTED
+  REJECTED
+  CANCELLED // requesting team withdrew
+}
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+
+/// Mirrors the event names emitted by the backend EventEmitter.
+/// Keeps the frontend notification rendering deterministic.
+enum NotificationType {
+  CLUB_REGISTRATION_REQUESTED
+  CLUB_REGISTERED
+  CLUB_APPROVED
+  CLUB_REJECTED
+  CLUB_BLOCKED
+  CLUB_UNBLOCKED
+
+  BOOKING_CONFIRMED
+  BOOKING_INPERSON_PENDING
+  BOOKING_INPERSON_CONFIRMED
+  BOOKING_CANCELLED
+  BOOKING_APPROVAL_REQUESTED      // club owner: new booking awaiting approval
+  BOOKING_APPROVED                // player: booking approved, please pay
+  BOOKING_INPERSON_FEE_NOTICE     // club owner: collect X AFN platform fee from player
+  AR_PAYMENT_RECEIVED             // club owner: admin recorded payment against AR balance
+
+  TEAM_INVITE_SENT
+  TEAM_INVITE_ACCEPTED
+  TEAM_INVITE_REJECTED
+  TEAM_BLOCKED
+  TEAM_UNBLOCKED
+
+  MATCH_REQUEST_SENT
+  MATCH_REQUEST_ACCEPTED
+  MATCH_REQUEST_REJECTED
+
+  USER_BLOCKED
+  USER_UNBLOCKED
+}
+
+// ── Subscriptions ─────────────────────────────────────────────────────────────
+
+enum SubscriptionTier {
+  PRO  // Only tier in v1 — PLUS removed per revenue model
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
